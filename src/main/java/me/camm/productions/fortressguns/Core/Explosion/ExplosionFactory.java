@@ -110,8 +110,7 @@ public class ExplosionFactory implements ConfigurationHolder<SectionGeneral> {
 
     public void napalmExplosion(World w, Entity source, double x, double y, double z, float radius) {
         if (useVanillaExplosions) {
-            vanillaExplosion(w,source,x,y,z,radius);
-            // how do I add more fire
+            w.createExplosion(x, y, z, radius, true, destructiveExplosions, source);
             return;
         }
         ExplosionArson arson = new ExplosionArson(x,y,z,w,radius, source, destructiveExplosions, false);
