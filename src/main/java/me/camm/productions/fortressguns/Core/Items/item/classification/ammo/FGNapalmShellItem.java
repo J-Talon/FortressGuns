@@ -14,6 +14,6 @@ public class FGNapalmShellItem extends FGSingleConsumable {
 
     @Override
     public @NotNull Material getMaterial() {
-        return Material.FIRE_CHARGE;
+        return Material.LEVER;
     }
 }
