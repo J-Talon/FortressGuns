@@ -39,25 +39,47 @@ public class ExplosionArson extends ExplosionFunctional {
     @Override
     public void perform() {
         Location impact = new Location(world, x, y, z);
-        for (int x = (int) -radius; x <= radius; x++) {
-            for (int y = (int) -radius; y <= radius; y++) {
-                for (int z = (int) -radius; z <= radius; z++) {
-                    // sphere
-                    if (x * x + y * y + z * z > radius * radius)
+        int range = (int) Math.ceil(radius) + 1;
+        Block origin = impact.getBlock();
+
+        for (int dx = -range; dx <= range; dx++) {
+            for (int dy = -range; dy <= range; dy++) {
+                for (int dz = -range; dz <= range; dz++) {
+                    Block fireBlock = world.getBlockAt(
+                            origin.getX() + dx,
+                            origin.getY() + dy,
+                            origin.getZ() + dz
+                    );
+
+                    if (!fireBlock.getType().isAir())
                         continue;
 
-                    Location fireLocation = impact.clone().add(x, y, z);
+                    // Use the centre of the candidate block.
+                    Location fireCenter = fireBlock.getLocation().add(0.5, 0.5, 0.5);
 
-                    if (!fireLocation.getBlock().getType().isAir())
+                    // Enforce spherical radius.
+                    if (fireCenter.distanceSquared(impact) > radius * radius)
                         continue;
 
-//                    Location below = fireLocation.clone().subtract(0, 1, 0);
-
-                    if (!penetrate && !hasLineOfSight(fireLocation, impact)) {
+                    // Blocks obstruct the fire from reaching this position.
+                    if (!penetrate && !hasLineOfSight(impact, fireCenter))
                         continue;
-                    }
 
-                    Block fireBlock = fireLocation.getBlock();
+                    world.spawnParticle(
+                            Particle.CAMPFIRE_COSY_SMOKE,
+                            fireCenter,
+                            2,
+                            0.15, 0.15, 0.15,
+                            0.01
+                    );
+
+                    world.spawnParticle(
+                            Particle.FLAME,
+                            fireCenter,
+                            1,
+                            0.1, 0.1, 0.1,
+                            0.01
+                    );
 
                     if (!fireBlock.getType().isAir())
                         continue;

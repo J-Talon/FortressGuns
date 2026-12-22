@@ -2,6 +2,7 @@ package me.camm.productions.fortressguns.Core.Artillery.Projectiles.Napalm;
 
 
 import me.camm.productions.fortressguns.Core.Artillery.Entities.Abstract.Artillery;
+import me.camm.productions.fortressguns.Core.Artillery.Projectiles.Abstract.ProjectileExplosive;
 import me.camm.productions.fortressguns.Core.Artillery.Projectiles.Abstract.ProjectileType;
 import me.camm.productions.fortressguns.Core.Explosion.ExplosionFactory;
 import me.camm.productions.fortressguns.Util.Config.ConfigManager;
@@ -20,7 +21,7 @@ import org.bukkit.util.Vector;
 import javax.annotation.Nullable;
 
 
-public class NapalmShell extends AbstractNapalm implements ProjectileType.INapalmShell {
+public class NapalmShell extends AbstractNapalm implements ProjectileType.INapalmShell, ProjectileExplosive {
 
 
     protected Artillery source;
@@ -63,17 +64,13 @@ public class NapalmShell extends AbstractNapalm implements ProjectileType.INapal
 
     @Override
     public boolean onEntityHit(Entity hitEntity, Vector entityPosition) {
-        Location loc = this.getBukkitEntity().getLocation();
-        ExplosionFactory.get().napalmExplosion(world, shooter, loc.getX(), loc.getY(), loc.getZ(), radius);
-        remove();
+        explode(null);
         return false;
     }
 
     @Override
     public boolean onBlockHit(Vector exactHitPosition, BlockFace blockFace, Block hitBlock) {
-        Location loc = this.getBukkitEntity().getLocation();
-        ExplosionFactory.get().napalmExplosion(world, shooter, loc.getX(), loc.getY(), loc.getZ(), radius);
-        remove();
+        explode(null);
         return false;
     }
 
@@ -105,6 +102,15 @@ public class NapalmShell extends AbstractNapalm implements ProjectileType.INapal
         return 0.1F;
     }
 
+    @Override
+    public void explode(@Nullable Vector hit) {
+        Location loc = this.getBukkitEntity().getLocation();
+        ExplosionFactory.get().napalmExplosion(world, shooter, loc.getX(), loc.getY(), loc.getZ(), radius);
+        remove();
+    }
 
-
+    @Override
+    public float getExplosionPower() { // yes im scaling radius to explosionPower
+        return radius;
+    }
 }
