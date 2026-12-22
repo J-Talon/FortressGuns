@@ -9,17 +9,15 @@ import java.util.logging.Logger;
 
 /*
 [shellNapalm]
-explosionPower = 4
-explosionDamage = 25
-damage = 10
+explosionRadius = 25
 
  */
 public class SectionShellNapalm extends ConfigSection {
 
-    private Double explosionPower;
-    public SectionShellNapalm(Double explosionPower, String key) {
+    private Double explosionRadius;
+    public SectionShellNapalm(Double explosionRadius, String key) {
         super(key);
-        this.explosionPower = explosionPower;
+        this.explosionRadius = explosionRadius;
     }
 
     @Override
@@ -29,7 +27,7 @@ public class SectionShellNapalm extends ConfigSection {
             new Validator<SectionShellNapalm>() {
                 @Override
                 public void validate(@NotNull SectionShellNapalm in) {
-                    atLeast(0, explosionPower, ConfigField.EP);
+                    atLeast(0, explosionRadius, ConfigField.EP);
                 }
             }.validate(this);
 
@@ -40,7 +38,7 @@ public class SectionShellNapalm extends ConfigSection {
         return true;
     }
 
-    public Double getExplosionPower() {
-        return explosionPower;
+    public Double getExplosionRadius() {
+        return explosionRadius;
     }
 }

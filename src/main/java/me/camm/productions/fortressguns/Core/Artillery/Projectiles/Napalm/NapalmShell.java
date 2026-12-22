@@ -39,9 +39,14 @@ public class NapalmShell extends AbstractNapalm implements ProjectileType.INapal
         setStaticDefaults(manager.getShellNapalm());
     }
 
+    private static final float DEFAULT_RADIUS = 15F;
+
     private void setStaticDefaults(@Nullable SectionShellNapalm shellNapalm) {
+        radius = DEFAULT_RADIUS;
         if (shellNapalm == null) {return;}
-        radius = shellNapalm.getExplosionPower().floatValue();
+        Double explosionRadius = shellNapalm.getExplosionRadius();
+        if (explosionRadius == null) {return;}
+        radius = explosionRadius.floatValue();
     }
 
     @Override

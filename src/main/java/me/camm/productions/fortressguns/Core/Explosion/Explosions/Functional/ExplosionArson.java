@@ -1,6 +1,8 @@
 package me.camm.productions.fortressguns.Core.Explosion.Explosions.Functional;
 
 import me.camm.productions.fortressguns.Core.Explosion.Abstract.ExplosionFunctional;
+import me.camm.productions.fortressguns.Core.Explosion.Effect.EffectArson;
+import me.camm.productions.fortressguns.Util.Math.Tuple2;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -9,6 +11,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import me.camm.productions.fortressguns.FortressGuns;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ExplosionArson extends ExplosionFunctional {
 
@@ -41,6 +46,12 @@ public class ExplosionArson extends ExplosionFunctional {
         Location impact = new Location(world, x, y, z);
         int range = (int) Math.ceil(radius) + 1;
         Block origin = impact.getBlock();
+        List<Block> temporaryFires = new ArrayList<>();
+
+        // Explosion vfx + sound, mirroring the HE shell.
+        EffectArson effect = new EffectArson();
+        Vector effectDir = source == null ? null : source.getVelocity();
+        effect.preMutation(this, new Tuple2<>(1.0, effectDir));
 
         for (int dx = -range; dx <= range; dx++) {
             for (int dy = -range; dy <= range; dy++) {
@@ -65,21 +76,15 @@ public class ExplosionArson extends ExplosionFunctional {
                     if (!penetrate && !hasLineOfSight(impact, fireCenter))
                         continue;
 
-                    world.spawnParticle(
-                            Particle.CAMPFIRE_COSY_SMOKE,
-                            fireCenter,
-                            2,
-                            0.15, 0.15, 0.15,
-                            0.01
-                    );
-
-                    world.spawnParticle(
-                            Particle.FLAME,
-                            fireCenter,
-                            1,
-                            0.1, 0.1, 0.1,
-                            0.01
-                    );
+//                    if (Math.random() < 0.01) {
+//                        world.spawnParticle(
+//                                Particle.CAMPFIRE_COSY_SMOKE,
+//                                fireCenter,
+//                                1,
+//                                0.15, 0.15, 0.15,
+//                                0.01
+//                        );
+//                    }
 
                     if (!fireBlock.getType().isAir())
                         continue;
@@ -102,15 +107,7 @@ public class ExplosionArson extends ExplosionFunctional {
                     if (hasSide) {
                         fireData.setAge(0);
                         fireBlock.setBlockData(fireData, false);
-                        Bukkit.getScheduler().runTaskLater(
-                                FortressGuns.getInstance(),
-                                () -> {
-                                    if (fireBlock.getType() == Material.FIRE) {
-                                        fireBlock.setType(Material.AIR);
-                                    }
-                                },
-                                20L * 15
-                        );
+                        temporaryFires.add(fireBlock);
                     } else if (fireBlock.getRelative(BlockFace.DOWN).getType().isSolid()) {
                         fireBlock.setType(Material.FIRE);
                     }
@@ -135,6 +132,24 @@ public class ExplosionArson extends ExplosionFunctional {
             // Ignite for at least 10 seconds
             entity.setFireTicks(Math.max(entity.getFireTicks(), 200));
         }
+
+        Bukkit.getScheduler().runTaskLater(
+                FortressGuns.getInstance(),
+                () -> effect.postMutation(this),
+                5L
+        );
+
+        Bukkit.getScheduler().runTaskLater(
+                FortressGuns.getInstance(),
+                () -> {
+                    for (Block block : temporaryFires) {
+                        if (block.getType() == Material.FIRE) {
+                            block.setType(Material.AIR);
+                        }
+                    }
+                },
+                20L * 15
+        );
     }
 
     @Override
