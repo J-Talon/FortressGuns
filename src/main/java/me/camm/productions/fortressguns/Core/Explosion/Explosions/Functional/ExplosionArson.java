@@ -136,38 +136,35 @@ public class ExplosionArson extends ExplosionFunctional {
             double rz = bz + 0.5 - iz;
 
             // only attempt to place fire within radius
-            if (rx * rx + ry * ry + rz * rz <= radiusSquared) {
-                Location fireCenter = new Location(
-                        world,
-                        bx + 0.5,
-                        by + 0.5,
-                        bz + 0.5
-                );
+            if (rx * rx + ry * ry + rz * rz > radiusSquared) continue;
+            Location fireCenter = new Location(
+                    world,
+                    bx + 0.5,
+                    by + 0.5,
+                    bz + 0.5
+            );
 
-                // respect line of sight
-                if (penetrate || hasLineOfSight(impact, fireCenter)) {
-                    Fire fireData = (Fire) Bukkit.createBlockData(Material.FIRE);
+            // respect line of sight
+            if (!(penetrate || hasLineOfSight(impact, fireCenter))) continue;
+            Fire fireData = (Fire) Bukkit.createBlockData(Material.FIRE);
 
-                    boolean hasSide = false;
+            boolean hasSide = false;
 
-                    for (BlockFace face : fireFaces) {
-                        boolean touching = fireBlock.getRelative(face).getType().isSolid();
+            for (BlockFace face : fireFaces) {
+                boolean touching = fireBlock.getRelative(face).getType().isSolid();
 
-                        fireData.setFace(face, touching);
+                fireData.setFace(face, touching);
 
-                        if (touching)
-                            hasSide = true;
-                    }
+                if (touching)
+                    hasSide = true;
+            }
 
-                    if (hasSide) {
-                        fireData.setAge(0);
-                        fireBlock.setBlockData(fireData, false);
-                        temporaryFires.add(new int[]{bx, by, bz});
-
-                    } else if (fireBlock.getRelative(BlockFace.DOWN).getType().isSolid()) {
-                        fireBlock.setType(Material.FIRE);
-                    }
-                }
+            if (hasSide) {
+                fireData.setAge(0);
+                fireBlock.setBlockData(fireData, false);
+                temporaryFires.add(new int[]{bx, by, bz});
+            } else if (fireBlock.getRelative(BlockFace.DOWN).getType().isSolid()) {
+                fireBlock.setType(Material.FIRE);
             }
 
             // Explore neighbours
