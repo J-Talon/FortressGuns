@@ -22,6 +22,7 @@ public enum Section {
     BIG_SOLID_SHELL("solidShell", new ProjectileBuilder.ShellSolidBuilder()),
     BIG_HE_SHELL("shellHE", new ProjectileBuilder.ShellHeBuilder()),
     HEAT_MISSILE("heatSeekerMissile", new ProjectileBuilder.HeatMissileBuilder()),
+    NAPALM_SHELL("shellNapalm", new ProjectileBuilder.ShellNapalmBuilder()),
 
     GENERAL("general", new EtcBuilder.GeneralConfigBuilder());
 

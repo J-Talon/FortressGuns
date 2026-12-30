@@ -123,6 +123,9 @@ explosionRadius = 4
 explosionDamage = 30
 damage = 5
 
+[shellNapalm]
+explosionRadius = 15
+
 
 [heatSeekerMissile]
 explosionRadius = 4

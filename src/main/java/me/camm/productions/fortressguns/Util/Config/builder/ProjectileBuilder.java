@@ -90,6 +90,12 @@ angle = 0
 
         }
     }
-    
-    
+
+    static class ShellNapalmBuilder implements  SectionBuilder<SectionShellNapalm> {
+        @Override
+        public SectionShellNapalm build(TomlParseResult result, String key) {
+            Double expRad = SectionBuilder.getDoubleOrInt(result, ConfigField.EP.build(key));
+            return new SectionShellNapalm(expRad, key);
+        }
+    }
 }
