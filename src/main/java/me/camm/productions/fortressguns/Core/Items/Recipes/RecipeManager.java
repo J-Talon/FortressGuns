@@ -221,6 +221,20 @@ public final class RecipeManager {
                 .ingredient('S', Material.IRON_NUGGET)
                 .register();
 
+        ShapedRecipe NapalmShellRecipe = RecipeBuilder.create(
+                        new NamespacedKey(FortressGuns.getInstance(), "napalm_shell_recipe"),
+                        FGItems.NAPALM_SHELL.get()
+                )
+                .shape(
+                        " S ",
+                        "IFI",
+                        " I "
+                )
+                .ingredient('I', Material.IRON_INGOT)
+                .ingredient('S', Material.IRON_NUGGET)
+                .ingredient('F', Material.FLINT_AND_STEEL)
+                .register();
+
         ShapedRecipe flareGunRecipe = RecipeBuilder.create(
                         new NamespacedKey(FortressGuns.getInstance(), "flare_gun_recipe"),
                         FGItems.FLARE_GUN.get()

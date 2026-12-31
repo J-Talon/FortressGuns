@@ -1,6 +1,8 @@
 package me.camm.productions.fortressguns.Core.Explosion.Explosions.Functional;
 
 import me.camm.productions.fortressguns.Core.Explosion.Abstract.ExplosionFunctional;
+import me.camm.productions.fortressguns.Core.Explosion.Effect.EffectArson;
+import me.camm.productions.fortressguns.Util.Math.Tuple2;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -9,6 +11,11 @@ import org.bukkit.entity.Entity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import me.camm.productions.fortressguns.FortressGuns;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
 
 public class ExplosionArson extends ExplosionFunctional {
 
@@ -39,80 +46,203 @@ public class ExplosionArson extends ExplosionFunctional {
     @Override
     public void perform() {
         Location impact = new Location(world, x, y, z);
-        for (int x = (int) -radius; x <= radius; x++) {
-            for (int y = (int) -radius; y <= radius; y++) {
-                for (int z = (int) -radius; z <= radius; z++) {
-                    // sphere
-                    if (x * x + y * y + z * z > radius * radius)
-                        continue;
+        Block origin = impact.getBlock();
 
-                    Location fireLocation = impact.clone().add(x, y, z);
+        double radiusSquared = radius * radius;
+        int range = (int) Math.ceil(radius) + 1;
+        int size = range * 2 + 1;
 
-                    if (!fireLocation.getBlock().getType().isAir())
-                        continue;
+        List<int[]> temporaryFires = new ArrayList<>();
 
-//                    Location below = fireLocation.clone().subtract(0, 1, 0);
+        // Explosion VFX + sound
+        EffectArson effect = new EffectArson();
+        Vector effectDir = source == null ? null : source.getVelocity();
+        effect.preMutation(this, new Tuple2<>(1.0, effectDir));
 
-                    if (!penetrate && !hasLineOfSight(fireLocation, impact)) {
-                        continue;
-                    }
+        // BFS setup
+        Queue<int[]> queue = new ArrayDeque<>();
+        boolean[][][] visited = new boolean[size][size][size];
 
-                    Block fireBlock = fireLocation.getBlock();
+        int ox = origin.getX();
+        int oy = origin.getY();
+        int oz = origin.getZ();
 
-                    if (!fireBlock.getType().isAir())
-                        continue;
+        double ix = impact.getX();
+        double iy = impact.getY();
+        double iz = impact.getZ();
 
-                    Fire fireData = (Fire) Bukkit.createBlockData(Material.FIRE);
+        // Neighbor directions: NORTH, SOUTH, EAST, WEST, UP, DOWN.
+        int[] dx = {0, 0, 1, -1, 0, 0};
+        int[] dy = {0, 0, 0, 0, 1, -1};
+        int[] dz = {-1, 1, 0, 0, 0, 0};
 
-                    BlockFace[] faces = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP};
+        // Faces used for fire attachment.
+        BlockFace[] fireFaces = {
+                BlockFace.NORTH,
+                BlockFace.SOUTH,
+                BlockFace.EAST,
+                BlockFace.WEST,
+                BlockFace.UP
+        };
 
-                    boolean hasSide = false;
+        // Seed BFS.
+        if (origin.getType().isAir()) {
+            visited[range][range][range] = true;
+            queue.add(new int[]{ox, oy, oz});
+        } else {
+            // if explosion starts inside solid, check neighbouring blocks instead
+            for (int i = 0; i < 6; i++) {
+                int nx = ox + dx[i];
+                int ny = oy + dy[i];
+                int nz = oz + dz[i];
 
-                    for (BlockFace face : faces) {
-                        boolean touching = fireBlock.getRelative(face).getType().isSolid();
+                double rx = nx + 0.5 - ix;
+                double ry = ny + 0.5 - iy;
+                double rz = nz + 0.5 - iz;
 
-                        fireData.setFace(face, touching);
+                if (rx * rx + ry * ry + rz * rz > radiusSquared)
+                    continue;
 
-                        if (touching)
-                            hasSide = true;
-                    }
+                int vx = nx - ox + range;
+                int vy = ny - oy + range;
+                int vz = nz - oz + range;
 
-                    if (hasSide) {
-                        fireData.setAge(0);
-                        fireBlock.setBlockData(fireData, false);
-                        Bukkit.getScheduler().runTaskLater(
-                                FortressGuns.getInstance(),
-                                () -> {
-                                    if (fireBlock.getType() == Material.FIRE) {
-                                        fireBlock.setType(Material.AIR);
-                                    }
-                                },
-                                20L * 15
-                        );
-                    } else if (fireBlock.getRelative(BlockFace.DOWN).getType().isSolid()) {
-                        fireBlock.setType(Material.FIRE);
-                    }
+                if (visited[vx][vy][vz])
+                    continue;
+
+                visited[vx][vy][vz] = true;
+
+                if (world.getBlockAt(nx, ny, nz).getType().isAir()) {
+                    queue.add(new int[]{nx, ny, nz});
                 }
             }
         }
-        // entity check
+
+        // BFS traversal
+        while (!queue.isEmpty()) {
+            int[] current = queue.poll();
+
+            int bx = current[0];
+            int by = current[1];
+            int bz = current[2];
+
+            Block fireBlock = world.getBlockAt(bx, by, bz);
+
+            if (!fireBlock.getType().isAir())
+                continue;
+
+            double rx = bx + 0.5 - ix;
+            double ry = by + 0.5 - iy;
+            double rz = bz + 0.5 - iz;
+
+            // only attempt to place fire within radius
+            if (rx * rx + ry * ry + rz * rz > radiusSquared) continue;
+            Location fireCenter = new Location(
+                    world,
+                    bx + 0.5,
+                    by + 0.5,
+                    bz + 0.5
+            );
+
+            // respect line of sight
+            if (!(penetrate || hasLineOfSight(impact, fireCenter))) continue;
+            Fire fireData = (Fire) Bukkit.createBlockData(Material.FIRE);
+
+            boolean hasSide = false;
+
+            for (BlockFace face : fireFaces) {
+                boolean touching = fireBlock.getRelative(face).getType().isSolid();
+
+                fireData.setFace(face, touching);
+
+                if (touching)
+                    hasSide = true;
+            }
+
+            if (hasSide) {
+                fireData.setAge(0);
+                fireBlock.setBlockData(fireData, false);
+                temporaryFires.add(new int[]{bx, by, bz});
+            } else if (fireBlock.getRelative(BlockFace.DOWN).getType().isSolid()) {
+                fireBlock.setType(Material.FIRE);
+            }
+
+            // Explore neighbours
+            for (int i = 0; i < 6; i++) {
+                int nx = bx + dx[i];
+                int ny = by + dy[i];
+                int nz = bz + dz[i];
+
+                int vx = nx - ox + range;
+                int vy = ny - oy + range;
+                int vz = nz - oz + range;
+
+                // Stay within the cube
+                if (vx < 0 || vx >= size ||
+                        vy < 0 || vy >= size ||
+                        vz < 0 || vz >= size)
+                    continue;
+
+                // Enforce radius
+                double nxr = nx + 0.5 - ix;
+                double nyr = ny + 0.5 - iy;
+                double nzr = nz + 0.5 - iz;
+
+                if (nxr * nxr + nyr * nyr + nzr * nzr > radiusSquared)
+                    continue;
+
+                if (visited[vx][vy][vz]) // check if visited
+                    continue;
+
+                visited[vx][vy][vz] = true;
+
+                if (world.getBlockAt(nx, ny, nz).getType().isAir()) {
+                    queue.add(new int[]{nx, ny, nz});
+                }
+            }
+        }
+
+        // set entities on fire
         for (Entity entity : world.getNearbyEntities(impact, radius, radius, radius)) {
             if (entity.isDead())
                 continue;
+
             Location entityCenter = entity.getLocation().clone()
                     .add(0, entity.getHeight() / 2.0, 0);
 
-            // Enforce spherical radius
-            if (entityCenter.distanceSquared(impact) > radius * radius)
+            if (entityCenter.distanceSquared(impact) > radiusSquared)
                 continue;
 
-            // Respect line of sight
             if (!penetrate && !hasLineOfSight(impact, entityCenter))
                 continue;
 
-            // Ignite for at least 10 seconds
             entity.setFireTicks(Math.max(entity.getFireTicks(), 200));
         }
+
+        Bukkit.getScheduler().runTaskLater(
+                FortressGuns.getInstance(),
+                () -> effect.postMutation(this),
+                5L
+        );
+
+        // Remove temporary (wall) fires after 15 seconds (they were problematic)
+        Bukkit.getScheduler().runTaskLater(
+                FortressGuns.getInstance(),
+                () -> {
+                    for (int[] coords : temporaryFires) {
+                        Block block = world.getBlockAt(
+                                coords[0],
+                                coords[1],
+                                coords[2]
+                        );
+
+                        if (block.getType() == Material.FIRE) {
+                            block.setType(Material.AIR);
+                        }
+                    }
+                },
+                20L * 15
+        );
     }
 
     @Override

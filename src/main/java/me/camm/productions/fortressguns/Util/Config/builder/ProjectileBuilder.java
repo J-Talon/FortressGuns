@@ -73,6 +73,11 @@ public class ProjectileBuilder {
 
     static class ShellSolidBuilder implements SectionBuilder<SectionShellSolid> {
 
+        /*
+        explosionDamage = 20
+explosionRadius = 1
+angle = 0
+         */
         @Override
         public SectionShellSolid build(TomlParseResult result, String key) throws IllegalArgumentException, NullPointerException, TomlInvalidTypeException {
             Double weight = SectionBuilder.getDoubleOrInt(result, ConfigField.WEIGHT.build(key));
@@ -97,6 +102,14 @@ public class ProjectileBuilder {
             Double var = SectionBuilder.getDoubleOrInt(result, ConfigField.FLARE_VAR.build(key));
             return new SectionFlare(key, en, success, range, life, var);
 
+        }
+    }
+
+    static class ShellNapalmBuilder implements  SectionBuilder<SectionShellNapalm> {
+        @Override
+        public SectionShellNapalm build(TomlParseResult result, String key) {
+            Double expRad = SectionBuilder.getDoubleOrInt(result, ConfigField.EP.build(key));
+            return new SectionShellNapalm(expRad, key);
         }
     }
 }

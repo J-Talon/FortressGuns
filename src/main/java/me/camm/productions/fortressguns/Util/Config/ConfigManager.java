@@ -38,9 +38,9 @@ public class ConfigManager {
     private SectionShellSolid shellSolid = null;
     private SectionFlare flare = null;
 
+    private SectionShellNapalm shellNapalm = null;
 
     private SectionGeneral general = null;
-
 
     //-------
 
@@ -68,6 +68,7 @@ public class ConfigManager {
         shellSolid = (SectionShellSolid) Section.BIG_SOLID_SHELL.build(res, logger);
         lightFlakBullet = (SectionLightFlakBullet)Section.SMALL_FLAK_SHELL.build(res, logger);
         flare = (SectionFlare)Section.FLARE.build(res, logger);
+        shellNapalm = (SectionShellNapalm) Section.NAPALM_SHELL.build(res, logger);
 
         general = (SectionGeneral) Section.GENERAL.build(res, logger);
         isLoaded.set(true);
@@ -183,5 +184,10 @@ public class ConfigManager {
     public SectionFlare getFlare() {
         checkLoaded();
         return flare;
+    }
+
+    public SectionShellNapalm getShellNapalm() {
+        checkLoaded();
+        return shellNapalm;
     }
 }
